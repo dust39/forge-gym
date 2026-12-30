@@ -4,7 +4,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.row select{max-wi
 @media(max-width:350px){.set{gap:5px}.set input[type=number]{width:67px}article{padding:12px}}
 </style><main><small>FORGE / PERSONAL GYM COACH</small><h1 id="title"></h1><div id="timer" hidden></div><div id="view"></div></main><nav aria-label="Main navigation"><button onclick="go('Today')">Today</button><button onclick="go('My Week')">My Week</button><button onclick="go('Exercises')">Exercises</button><button onclick="go('Progress')">Progress</button><button onclick="go('Profile')">Profile</button></nav><dialog id="forge-guide-dialog" aria-labelledby="forge-guide-title"><header><h2 id="forge-guide-title"></h2><form method="dialog"><button type="submit" aria-label="Close exercise guide">Close</button></form></header><section id="forge-guide-content"></section></dialog><script>
 const E=[['Leg press','Quads','Machine','Keep feet flat; lower slowly without rounding your back.'],['Goblet squat','Quads','Dumbbell','Hold weight at chest; sit between hips and stand tall.'],['Leg extension','Quads','Machine','Align knee with pivot; extend smoothly.'],['Dumbbell bench press','Chest','Dumbbell','Keep shoulder blades supported; press above chest.'],['Chest press','Chest','Machine','Set handles at chest height; press without locking elbows.'],['Push-up','Chest','Bodyweight','Keep body straight; lower chest and press up.'],['Lat pulldown','Back','Machine','Pull elbows down toward ribs; avoid swinging.'],['Seated cable row','Back','Cable','Pull toward waist with neutral spine.'],['Dumbbell row','Back','Dumbbell','Support torso; pull elbow toward hip.'],['Romanian deadlift','Hamstrings','Dumbbell','Soft knees; hinge hips back with neutral spine.'],['Leg curl','Hamstrings','Machine','Curl smoothly; keep hips supported.'],['Hip thrust','Glutes','Machine','Drive through heels; stop at neutral hip extension.'],['Glute bridge','Glutes','Bodyweight','Lift hips by squeezing glutes; avoid arching back.'],['Shoulder press','Shoulders','Machine','Press overhead without arching lower back.'],['Lateral raise','Shoulders','Dumbbell','Raise arms to shoulder height with soft elbows.'],['Dumbbell curl','Biceps','Dumbbell','Keep elbows still; curl without swinging.'],['Triceps pushdown','Triceps','Cable','Keep elbows close; extend forearms.'],['Calf raise','Calves','Machine','Rise onto toes and lower slowly.'],['Dead bug','Core','Bodyweight','Brace abdomen; extend opposite arm and leg slowly.'],['Crunch','Core','Bodyweight','Curl ribs toward pelvis without pulling neck.']];
-const key='forge-v1';let s;try{s=JSON.parse(localStorage.getItem(key))}catch{}s=s||{history:[],draft:null,body:[],days:3,minutes:45,equipment:'All',goal:'Fat loss + muscle',experience:'Returning'};let page='Today',until=0,timerLabel='Rest';const $=x=>document.getElementById(x),save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{alert('Storage unavailable. Export your data before closing.')}},esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function recovery(m){let last=s.history.find(h=>h.items.some(i=>E[i.id][1]===m&&i.sets.some(t=>t.done)));return last?Math.min(100,Math.round((Date.now()-last.date)/1728000)):100}function allowed(e){return s.equipment==='All'||e[2]===s.equipment||e[2]==='Bodyweight'}function previous(id){return s.history.flatMap(h=>h.items).find(i=>i.id===id&&i.sets.some(t=>t.done))}function item(id){let p=previous(id),done=p?.sets.filter(t=>t.done)||[],w=done[0]?.w||0;if(w&&done.length>=2&&done.every(t=>t.r>=12))w=Math.round(w*1.025*2)/2;return {id,sets:Array.from({length:s.history.length<3?2:3},()=>({w,r:10,done:false}))}}function generate(){let groups=['Quads','Chest','Back',s.history.length%2?'Glutes':'Hamstrings','Core','Shoulders','Biceps','Triceps'];let n=s.minutes<=30?4:s.minutes>=60?7:5;let core=groups.slice(0,4).sort((a,b)=>recovery(b)-recovery(a));let ordered=[...core,...groups.slice(4)];let ids=ordered.slice(0,n).map(m=>{let a=E.map((e,i)=>({e,i})).filter(x=>x.e[1]===m&&allowed(x.e));return a.length?a[s.history.length%a.length].i:null}).filter(x=>x!==null);s.draft=ids.map(item);s.draftPhase={};save()}function go(p){page=p;render()}function update(i,j,k,v){s.draft[i].sets[j][k]=v;save();if(k==='done'&&v)start(90);if(k==='w'&&j===0){[.4,.65].forEach((f,n)=>{let el=$('prep-'+i+'-'+n);if(el&&E[s.draft[i].id][2]!=='Bodyweight')el.textContent=v?Math.floor(v*f*2)/2+' lb':'Very light load'})}}function start(n,label='Rest'){timerLabel=label;until=Date.now()+n*1000;tick()}function tick(){let t=Math.max(0,Math.ceil((until-Date.now())/1000));$('timer').hidden=!until;$('timer').innerHTML=`${timerLabel} · ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} <button onclick="until=0;tick()">Dismiss</button>`}setInterval(tick,500);function swap(i,id){s.draft[i]=item(+id);save();render()}function finish(){let items=s.draft.filter(i=>i.sets.some(t=>t.done));if(!items.length)return alert('Complete at least one set first.');s.history.unshift({date:Date.now(),items,phases:s.draftPhase||{}});s.draft=null;save();go('Progress')}const mobility={Quads:['Bodyweight squats · 8 reps','Standing quad stretch'],Chest:['Arm circles · 10 each direction','Doorway chest stretch'],Back:['Thoracic rotations · 6 per side','Supported lat stretch'],Hamstrings:['Unloaded hip hinges · 8 reps','Gentle hamstring stretch'],Glutes:['Glute bridges · 8 reps','Figure-four stretch'],Core:['Bird dogs · 6 per side','Gentle standing side stretch'],Shoulders:['Wall slides · 8 reps','Cross-body shoulder stretch'],Biceps:['Unloaded elbow curls · 10 reps','Gentle biceps stretch'],Triceps:['Unloaded elbow extensions · 10 reps','Overhead triceps stretch'],Calves:['Ankle rocks · 10 per side','Wall calf stretch']};
+const key='forge-v1';let s;try{s=JSON.parse(localStorage.getItem(key))}catch{}s=s||{history:[],draft:null,body:[],days:3,minutes:45,equipment:'All',goal:'Fat loss + muscle',experience:'Returning'};let page='Today',until=0,timerLabel='Rest';const $=x=>document.getElementById(x),save=()=>{try{localStorage.setItem(key,JSON.stringify(s));window.forgeCloudChanged?.()}catch{alert('Storage unavailable. Export your data before closing.')}},esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function recovery(m){let last=s.history.find(h=>h.items.some(i=>E[i.id][1]===m&&i.sets.some(t=>t.done)));return last?Math.min(100,Math.round((Date.now()-last.date)/1728000)):100}function allowed(e){return s.equipment==='All'||e[2]===s.equipment||e[2]==='Bodyweight'}function previous(id){return s.history.flatMap(h=>h.items).find(i=>i.id===id&&i.sets.some(t=>t.done))}function item(id){let p=previous(id),done=p?.sets.filter(t=>t.done)||[],w=done[0]?.w||0;if(w&&done.length>=2&&done.every(t=>t.r>=12))w=Math.round(w*1.025*2)/2;return {id,sets:Array.from({length:s.history.length<3?2:3},()=>({w,r:10,done:false}))}}function generate(){let groups=['Quads','Chest','Back',s.history.length%2?'Glutes':'Hamstrings','Core','Shoulders','Biceps','Triceps'];let n=s.minutes<=30?4:s.minutes>=60?7:5;let core=groups.slice(0,4).sort((a,b)=>recovery(b)-recovery(a));let ordered=[...core,...groups.slice(4)];let ids=ordered.slice(0,n).map(m=>{let a=E.map((e,i)=>({e,i})).filter(x=>x.e[1]===m&&allowed(x.e));return a.length?a[s.history.length%a.length].i:null}).filter(x=>x!==null);s.draft=ids.map(item);s.draftPhase={};save()}function go(p){page=p;render()}function update(i,j,k,v){s.draft[i].sets[j][k]=v;save();if(k==='done'&&v)start(90);if(k==='w'&&j===0){[.4,.65].forEach((f,n)=>{let el=$('prep-'+i+'-'+n);if(el&&E[s.draft[i].id][2]!=='Bodyweight')el.textContent=v?Math.floor(v*f*2)/2+' lb':'Very light load'})}}function start(n,label='Rest'){timerLabel=label;until=Date.now()+n*1000;tick()}function tick(){let t=Math.max(0,Math.ceil((until-Date.now())/1000));$('timer').hidden=!until;$('timer').innerHTML=`${timerLabel} · ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} <button onclick="until=0;tick()">Dismiss</button>`}setInterval(tick,500);function swap(i,id){s.draft[i]=item(+id);save();render()}function finish(){let items=s.draft.filter(i=>i.sets.some(t=>t.done));if(!items.length)return alert('Complete at least one set first.');s.history.unshift({date:Date.now(),items,phases:s.draftPhase||{}});s.draft=null;save();go('Progress')}const mobility={Quads:['Bodyweight squats · 8 reps','Standing quad stretch'],Chest:['Arm circles · 10 each direction','Doorway chest stretch'],Back:['Thoracic rotations · 6 per side','Supported lat stretch'],Hamstrings:['Unloaded hip hinges · 8 reps','Gentle hamstring stretch'],Glutes:['Glute bridges · 8 reps','Figure-four stretch'],Core:['Bird dogs · 6 per side','Gentle standing side stretch'],Shoulders:['Wall slides · 8 reps','Cross-body shoulder stretch'],Biceps:['Unloaded elbow curls · 10 reps','Gentle biceps stretch'],Triceps:['Unloaded elbow extensions · 10 reps','Overhead triceps stretch'],Calves:['Ankle rocks · 10 per side','Wall calf stretch']};
 function phase(cool){let groups=[...new Set(s.draft.map(i=>E[i.id][1]))];let mins=cool?5:7;return `<article><h2>${cool?'Cooldown':'Warm-up'} · ${mins} min</h2><p>${cool?'Walk slowly for 1 minute, then stretch gently.':'Easy bike or treadmill for 3 minutes, then spend 4 minutes on the following movements.'}</p><button onclick="start(${cool?60:180},'${cool?'Cooldown walk':'Light cardio'}')">Start ${cool?'1':'3'} min timer</button>${groups.map(m=>`<label><input type="checkbox" ${s.draftPhase?.[(cool?'c':'w')+m]?'checked':''} onchange="s.draftPhase=s.draftPhase||{};s.draftPhase['${(cool?'c':'w')+m}']=this.checked;save()"> ${mobility[m][cool?1:0]}${cool?' · 20–30 sec per side':''}</label>`).join('')}<p class="muted">${cool?'Do not force stretches.':'Move comfortably; avoid fatigue before lifting.'}</p></article>`}
 function prep(i,a){let body=E[i.id][2]==='Bodyweight',w=+i.sets[0].w||0;let fractions=[.4,.65];return `<details open><summary>Exercise-specific warm-up</summary><p>${E[i.id][3]} ${body?'Use an easier variation.':w?'Use light loads, rounded down to available equipment.':'Choose a very light load to practice the movement.'}</p>${(body?[0]:fractions).map((f,j)=>`<label><input type="checkbox" ${i.prep?.[j]?'checked':''} onchange="s.draft[${a}].prep=s.draft[${a}].prep||[];s.draft[${a}].prep[${j}]=this.checked;save()"> ${j?5:8} reps · <span id="prep-${a}-${j}">${body?'Easy variation':w?Math.floor(w*f*2)/2+' lb':'Very light load'}</span></label>`).join('')}<button onclick="start(45,'Warm-up rest')">45 sec rest</button><p class="muted">Skip the second set for light isolation work or if already warmed up. Never train to failure in warm-ups.</p></details>`}
 function render(){ $('title').textContent=page;let v=$('view');if(page==='Today'){if(!s.draft)generate();let week=s.history.filter(h=>Date.now()-h.date<604800000).length;v.innerHTML=`<article><small>YOUR TRAINING PLAN</small><h2>Full body • ${s.minutes} min</h2><p>${week} / ${s.days} sessions in the last 7 days</p><div class="bar"><i style="width:${Math.min(100,week/s.days*100)}%"></i></div><p>Train on nonconsecutive days. Start light, leaving 2–3 reps in reserve.</p><p>7 min warm-up · ${Math.max(0,s.minutes-12)} min lifting (including preparatory sets) · 5 min cooldown</p></article>`+phase(false)+s.draft.map((i,a)=>`<article><small>${E[i.id][1]} · ${E[i.id][2]} · recovery ${recovery(E[i.id][1])}%</small><h2>${E[i.id][0]}</h2><p>${E[i.id][3]}</p>${prep(i,a)}<div class="muted">WORKING SET &nbsp; WEIGHT (LB) &nbsp; REPS &nbsp; DONE</div>${i.sets.map((t,b)=>`<div class="set"><span>${b+1}</span><input aria-label="Weight" type="number" min="0" step="0.5" value="${t.w}" onchange="update(${a},${b},'w',Math.max(0,+this.value))"><input aria-label="Reps" type="number" min="0" value="${t.r}" onchange="update(${a},${b},'r',Math.max(0,+this.value))"><input aria-label="Completed" type="checkbox" ${t.done?'checked':''} onchange="update(${a},${b},'done',this.checked)"></div>`).join('')}<div class="row"><button onclick="s.draft[${a}].sets.push({w:0,r:10,done:false});save();render()">+ Set</button><select aria-label="Swap exercise" onchange="swap(${a},this.value)"><option value="" disabled selected>Swap exercise</option>${E.map((e,j)=>e[1]===E[i.id][1]&&j!==i.id&&allowed(e)?`<option value="${j}">${e[0]}</option>`:'').join('')}</select></div></article>`).join('')+phase(true)+`<button class="primary" onclick="finish()">Finish workout</button> <button onclick="if(confirm('Replace current workout?')){generate();render()}">Regenerate</button>`}else if(page==='Recovery'){v.innerHTML='<p>Estimated recovery based on logged primary muscle work and a 48-hour recovery window. Adjust for soreness and fatigue.</p>'+[...new Set(E.map(e=>e[1]))].map(m=>`<article><div class="row"><b>${m}</b><span>${recovery(m)}%</span></div><div class="bar"><i style="width:${recovery(m)}%"></i></div></article>`).join('')}else if(page==='Library'){v.innerHTML='<input placeholder="Search exercises" oninput="document.querySelectorAll(\'.exercise\').forEach(e=>e.hidden=!e.textContent.toLowerCase().includes(this.value.toLowerCase()))">'+E.map(e=>`<article class="exercise"><b>${e[0]}</b><p>${e[1]} · ${e[2]}</p>${e[3]}</article>`).join('')}else if(page==='Progress'){v.innerHTML=`<article><h2>${s.history.length} workouts completed</h2><p>${s.history.reduce((n,h)=>n+h.items.reduce((a,i)=>a+i.sets.filter(t=>t.done).length,0),0)} sets logged</p><h2>Body weight</h2><input id="bw" type="number" min="1" placeholder="lb"><button onclick="if(+$('bw').value>0){s.body.push({date:Date.now(),w:+$('bw').value});save();render()}">Log</button><p>${s.body.map(b=>new Date(b.date).toLocaleDateString()+': '+b.w+' lb').join(' · ')||'No entries yet'}</p></article><h2>Personal records</h2>`+E.map((e,id)=>{let sets=s.history.flatMap(h=>h.items.filter(i=>i.id===id).flatMap(i=>i.sets.filter(t=>t.done)));return sets.length?`<article>${e[0]}<p>Heaviest: ${Math.max(...sets.map(t=>t.w))} lb · Best reps: ${Math.max(...sets.map(t=>t.r))}</p></article>`:''}).join('')+'<h2>Workout history</h2>'+s.history.map(h=>`<article><b>${new Date(h.date).toLocaleDateString()}</b>${h.items.map(i=>`<p>${E[i.id][0]}: ${i.sets.filter(t=>t.done).map(t=>t.w+' lb × '+t.r).join(', ')}</p>`).join('')}</article>`).join('')}else{v.innerHTML=`<article><label>Goal: ${esc(s.goal)}</label><label>Experience: ${esc(s.experience)}</label><label>Days per week <input type="number" min="2" max="6" value="${s.days}" onchange="s.days=Math.max(2,Math.min(6,+this.value));save()"></label><label>Minutes <select onchange="s.minutes=+this.value;save()">${[30,45,60,90].map(n=>`<option ${n===s.minutes?'selected':''}>${n}</option>`).join('')}</select></label><label>Equipment <select onchange="s.equipment=this.value;save()">${['All','Machine','Dumbbell','Cable','Bodyweight'].map(n=>`<option ${n===s.equipment?'selected':''}>${n}</option>`).join('')}</select></label><p>Changes apply to upcoming plans and the next generated workout. Export a backup before clearing browser data or changing devices.</p><button onclick="exportData()">Export backup</button><label>Restore backup <input type="file" accept=".json" onchange="restore(this.files[0])"></label></article><p>Data stays in this browser. Recovery and load suggestions are estimates, not medical guidance. Stop if you experience pain, dizziness or unusual shortness of breath.</p>`}}function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='forge-backup.json';a.click()}async function restore(f){try{let d=JSON.parse(await f.text());if(!Array.isArray(d.history)||!Array.isArray(d.body))throw 0;if(confirm('Replace local workout data?')){window.forgeCatalog(d);s=d;save();render()}}catch{alert('Invalid backup')}}</script><script>/* Forge muscle group data and original anatomical diagrams. No external assets. */
@@ -322,5 +322,206 @@ render=function(){
  }
 };
 render();
+})();
+</script><script>/* Optional private Forge backups. No account secrets or exercise records are embedded here. */
+(function () {
+  'use strict';
+  const repo = 'dust39/forge-gym-backups';
+  const base = 'https://api.github.com/repos/' + repo;
+  const configKey = 'forge-cloud-v1';
+  const tokenLink = 'https://github.com/settings/personal-access-tokens/new?name=Forge+private+backup&description=Backup+only+to+forge-gym-backups&target_name=dust39&expires_in=90&contents=write';
+  function readConfig() {
+    try {
+      const c = JSON.parse(localStorage.getItem(configKey) || '{}');
+      if (c && typeof c.token === 'string' && c.token.startsWith('github_pat_') && /^[a-f0-9-]{36}$/.test(c.device)) return c;
+    } catch {}
+    return {};
+  }
+  let config = readConfig(), timer, busy = false, again = false, dirty = true, statusMessage = '';
+  function persist(c) { localStorage.setItem(configKey, JSON.stringify(c)); config = c; }
+  function updateStatus(msg) {
+    if (msg !== undefined) statusMessage = msg;
+    const el = document.getElementById('forgeCloudStatus');
+    if (!el) return;
+    const pending = config.token && dirty;
+    const last = config.lastAt ? new Date(config.lastAt).toLocaleString() : 'none yet';
+    el.textContent = statusMessage || (config.token ?
+      ('Last verified cloud backup: ' + last + (pending ? ' · Local changes waiting to back up.' : '')) :
+      'Not connected. Your workouts still save locally.');
+  }
+  function knownError(message) { const e = new Error(message); e.safe = true; return e; }
+  async function api(path, token, method='GET', payload, allowMissing=false) {
+    const ctl = new AbortController(), timeout = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const response = await fetch(base+path, {
+        method, redirect:'error', cache:'no-store', signal:ctl.signal,
+        headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+token, 'Content-Type':'application/json'},
+        ...(payload ? {body:JSON.stringify(payload)} : {})
+      });
+      if (allowMissing && response.status===404) return null;
+      if (!response.ok) {
+        if ([401,403,404].includes(response.status)) throw knownError('GitHub access unavailable. Check or renew your backup token.');
+        if (response.status===409 || response.status===422) throw knownError('GitHub is busy or the backup changed. Retry shortly.');
+        throw knownError('GitHub backup failed (HTTP '+response.status+'). Local data is unchanged.');
+      }
+      return response.json();
+    } catch(e) {
+      if (e.safe) throw e;
+      throw knownError('Could not reach GitHub. Local data is unchanged; retry when online.');
+    } finally { clearTimeout(timeout); }
+  }
+  async function ensurePrivate(token) {
+    const meta = await api('', token);
+    if (!meta || meta.full_name !== repo || meta.private !== true || meta.visibility !== 'private') {
+      throw knownError('Backup stopped: the destination must be the designated private repository.');
+    }
+  }
+  const encode = text => {
+    const bytes = new TextEncoder().encode(text);
+    let bin='';
+    for(let off=0;off<bytes.length;off+=8192) bin+=String.fromCharCode(...bytes.subarray(off,off+8192));
+    return btoa(bin);
+  };
+  const decode = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g,'')), c=>c.charCodeAt(0)));
+  function validState(data) {
+    if (!data || !Array.isArray(data.history) || !Array.isArray(data.body) || !(data.draft===null||Array.isArray(data.draft))) throw knownError('This is not a valid Forge backup.');
+    return data;
+  }
+  function current() {
+    const raw=localStorage.getItem(key);
+    if (!raw) throw knownError('No saved Forge data on this device yet.');
+    const value=validState(JSON.parse(raw));
+    return {raw,value};
+  }
+  async function fingerprint(raw) { const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)); return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join(''); }
+  function day(now=new Date()) {
+    return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  }
+  function schedule(delay=5000) {
+    if (!config.token) return;
+    clearTimeout(timer);
+    timer=setTimeout(()=>void backUp(false),delay);
+  }
+  async function backUp(force=false) {
+    if (!config.token) return;
+    if (busy) { again=true; return; }
+    busy=true; clearTimeout(timer);
+    const token=config.token, device=config.device;
+    try {
+      const {raw,value}=current(), today=day();
+      const hash=await fingerprint(raw);
+      if (!force && config.lastHash===hash && config.lastDay===today) {dirty=false;updateStatus('');return;}
+      updateStatus('Backing up to your private GitHub repository…');
+      await ensurePrivate(token);
+      if (config.token!==token||config.device!==device) return;
+      // Each browser gets its own file. Git history retains earlier versions.
+      const path='/contents/devices/'+device+'/latest.json';
+      const existing=await api(path,token,'GET',null,true);
+      const snapshot={format:'forge-cloud-1',savedAt:new Date().toISOString(),device,data:value};
+      const encoded=encode(JSON.stringify(snapshot));
+      if (config.token!==token||config.device!==device) return;
+      const result=await api(path,token,'PUT',{message:'Update Forge backup '+today,content:encoded,...(existing?.sha?{sha:existing.sha}:{})});
+      const verified=await api(path,token);
+      if (!result?.content?.sha||result.content.sha!==verified.sha||decode(verified.content)!==decode(encoded)) throw knownError('Backup could not be verified. Retry; your local data is safe.');
+      if (config.token!==token||config.device!==device) return;
+      persist({...config,lastAt:snapshot.savedAt,lastDay:today,lastHash:hash,lastCount:value.history.length});
+      dirty=localStorage.getItem(key)!==raw;
+      updateStatus('');
+    } catch (e) { updateStatus(e.safe?e.message:'Cloud backup could not be verified. Local data remains saved.'); }
+    finally {
+      busy=false;
+      if (again) { again=false; schedule(1500); }
+      else if (config.token && dirty && !statusMessage) schedule(1500);
+    }
+  }
+  async function connect() {
+    const field=document.getElementById('forgeCloudToken'), token=field?.value.trim();
+    if (field) field.value='';
+    if (!token||!token.startsWith('github_pat_')) { updateStatus('Use a fine-grained GitHub token, not your password or a classic token.'); return; }
+    try {
+      await ensurePrivate(token);
+      const device=config.device||crypto.randomUUID();
+      persist({token,device,lastAt:config.lastAt||null,lastDay:config.lastDay||null,lastHash:config.lastHash||null,lastCount:config.lastCount??-1});
+      render();
+      await backUp(true);
+    } catch (e) { updateStatus(e.safe?e.message:'Could not securely connect. Your local data is unchanged.'); }
+  }
+  function disconnect() {
+    if (!confirm('Pause cloud backup on this device? Existing private backups will remain in GitHub.')) return;
+    clearTimeout(timer);
+    try { localStorage.removeItem(configKey); config={}; statusMessage=''; render(); }
+    catch { updateStatus('Unable to disconnect. You can revoke the token in GitHub.'); }
+  }
+  async function downloads() {
+    const area=document.getElementById('forgeCloudDownloads'), token=config.token;
+    if (!area||!token) return;
+    area.textContent='Loading saved backups…';
+    try {
+      await ensurePrivate(token);
+      const dirs=await api('/contents/devices',token,'GET',null,true);
+      const snapshots=[];
+      for (const dir of (dirs||[]).filter(x=>x.type==='dir'&&/^[a-f0-9-]{36}$/.test(x.name))) {
+        const file=await api('/contents/devices/'+dir.name+'/latest.json',token,'GET',null,true);
+        if (!file) continue;
+        const snapshot=JSON.parse(decode(file.content));
+        if(snapshot.format!=='forge-cloud-1'||snapshot.device!==dir.name||!Number.isFinite(Date.parse(snapshot.savedAt)))continue;
+        validState(snapshot.data); snapshots.push(snapshot);
+      }
+      if(config.token!==token) return;
+      area.textContent='';
+      if(!snapshots.length)area.textContent='No automatic backups found yet.';
+      snapshots.sort((a,b)=>b.savedAt.localeCompare(a.savedAt)).forEach(x=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=new Date(x.savedAt).toLocaleString()+' · '+x.data.history.length+' workouts'+(x.device===config.device?' · This device':'')+' · Download';
+        button.onclick=()=>{
+          const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(x.data)],{type:'application/json'}));
+          a.href=url;a.download='forge-cloud-backup-'+x.savedAt.slice(0,10)+'.json';a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        };
+        area.appendChild(button);
+      });
+      if(snapshots.length)area.appendChild(document.createTextNode('Download the desired backup, then use Restore backup only after exporting current data. Prior versions are also retained in the private repository’s commit history.'));
+    } catch(e) { area.textContent=e.safe?e.message:'Could not read the saved backups.'; }
+  }
+  const previousRender=render;
+  render=function(){
+    previousRender();
+    if(page!=='Profile')return;
+    const enabled=!!config.token;
+    $('view').insertAdjacentHTML('afterbegin','<article id="forgeCloud"><h2>Private cloud backup</h2>'+
+      '<p id="forgeCloudStatus" role="status" aria-live="polite"></p>'+
+      '<p>When connected, Forge uploads changes and creates a daily backup while the app is open and online. Your device still stores workouts locally. Closed apps cannot upload.</p>'+
+      (enabled?'<button type="button" id="forgeCloudNow">Back up now</button> <button type="button" id="forgeCloudList">Download saved backups</button> <button type="button" id="forgeCloudStop">Disconnect</button><div id="forgeCloudDownloads"></div><details><summary>Replace an expired token</summary>':'')+
+      '<p><a href="'+tokenLink+'" target="_blank" rel="noopener noreferrer">Create a GitHub backup token</a>. Choose <strong>Only select repositories → forge-gym-backups</strong>; confirm <strong>Contents: Read and write</strong> and no other permissions besides Metadata. Choose an expiration date.</p>'+
+      '<label>Fine-grained GitHub token<input id="forgeCloudToken" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste token here, not in chat"></label>'+
+      '<button type="button" id="forgeCloudConnect">'+(enabled?'Replace token':'Connect and back up')+'</button>'+
+      '<p class="muted">The token is kept in this browser, separately from workout data. It is sent only to GitHub. Use the dedicated backup repository, never a token that can change other repos. Manage or revoke it in GitHub settings.</p>'+
+      (enabled?'</details>':'')+
+      '<p><a href="https://github.com/'+repo+'" target="_blank" rel="noopener noreferrer">Open private backup repository</a></p></article>');
+    $('forgeCloudConnect').onclick=()=>void connect();
+    if(enabled){
+      $('forgeCloudNow').onclick=()=>void backUp(true);
+      $('forgeCloudList').onclick=()=>void downloads();
+      $('forgeCloudStop').onclick=disconnect;
+    }
+    updateStatus();
+  };
+  // Only the existing local successful save invokes this callback. Backups never change s.
+  window.forgeCloudChanged=()=>{
+    if (!config.token) return;
+    try {
+      const now=current().value;
+      let lastCount=config.lastCount??-1;dirty=true;
+      // New completed session gets priority; ordinary edits are debounced.
+      schedule(now.history.length!==lastCount?100:5000);
+      updateStatus('');
+    } catch {}
+  };
+  window.addEventListener('online',()=>schedule(100));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule(100)});
+  setInterval(()=>{if(!document.hidden)schedule(100)},60000);
+  render();
+  schedule(100);
 })();
 </script></html>
