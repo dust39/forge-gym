@@ -304,7 +304,7 @@ const withLogging=render;
 render=function(){
  withLogging();
  if(page!=='Profile')return;
- $('view').insertAdjacentHTML('afterbegin','<article><h2>Import one workout</h2><p>Add one completed session, including custom exercises and cooldowns. Keeps your current plan, settings and history.</p><label>Choose workout file<input type="file" id="mergeSession" accept=".json"></label></article>');
+ $('view').insertAdjacentHTML('afterbegin','<article><h2>Import one workout</h2><p>Add a completed session or apply a correction to an existing imported workout. Keeps your current plan, settings and history.</p><label>Choose workout file<input type="file" id="mergeSession" accept=".json"></label></article>');
  function prepareSession(d){
  if(!d||!Array.isArray(d.history)||d.history.length!==1)throw Error('Choose one completed Forge workout.');
  const h=d.history[0], source=d.customExercises||[];
@@ -340,6 +340,20 @@ render=function(){
  }
  const session={date:h.date,items:imported,phases:{},...(cooldown?{cooldown}: {})};
  if(typeof h.importId==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(h.importId))session.importId=h.importId;
+ if(d.amendExisting===true){
+   if(!session.importId)throw Error('Correction is missing the original workout ID.');
+   const matches=s.history.filter(x=>x.date===session.date&&x.importId===session.importId);
+   if(matches.length!==1)throw Error('Original workout not found uniquely. No changes made.');
+   const target=matches[0], additions=[];
+   const completedSets=i=>JSON.stringify(i.sets.filter(t=>t.done).map(t=>[t.w,t.r]));
+   for(const item of session.items){
+     const prior=target.items.filter(x=>x.id===item.id);
+     if(!prior.length)additions.push(item);
+     else if(prior.length!==1||completedSets(prior[0])!==completedSets(item))throw Error('Existing sets differ for '+names[item.id]+'. No changes made.');
+   }
+   if(!additions.length)throw Error('All exercises in this correction are already logged. No changes made.');
+   return {session,next,names,target,additions};
+ }
  const signature=x=>JSON.stringify(x.items.map(i=>[i.id,i.sets.filter(t=>t.done).map(t=>[t.w,t.r])]).sort((a,b)=>a[0]-b[0]));
  const dateKey=x=>datestr(new Date(x.date));
  if(s.history.some(x=>x.date===session.date||(session.importId&&x.importId===session.importId)||(dateKey(x)===dateKey(session)&&signature(x)===signature(session))))throw Error('This workout is already logged. No changes made.');
@@ -349,7 +363,15 @@ $('mergeSession').onchange=async ev=>{
  try{
  const file=ev.target.files[0];if(!file)return;
  const d=JSON.parse(await file.text());
- const {session,next,names,conflict}=prepareSession(d);
+ const {session,next,names,conflict,target,additions}=prepareSession(d);
+ if(target){
+   const summary=additions.map(i=>names[i.id]+' · '+i.sets.length+' sets');
+   if(!confirm('Update existing workout for '+new Date(target.date).toLocaleDateString()+'? Add only:\n'+summary.join('\n')+'\nAll previously logged sets will be kept.'))return;
+   const history=s.history.map(h=>h===target?{...h,items:[...h.items,...additions]}:h);
+   catalog({...s,history,customExercises:next});s.history=history;
+   if(next.length||s.customExercises)s.customExercises=next;
+   save();go('Progress');return;
+ }
  if(conflict&&!confirm('A different workout already exists on this date. Are you sure you want to add a separate session?'))return;
  const summary=session.items.map(i=>names[i.id]+' · '+i.sets.length+' sets');
  if(session.cooldown)summary.push('Cooldown: '+session.cooldown.activity+' · '+session.cooldown.minutes+' min');
