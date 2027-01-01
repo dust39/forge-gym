@@ -401,17 +401,24 @@ render();
     } catch {}
     return {};
   }
-  let config = readConfig(), timer, busy = false, again = false, dirty = true, statusMessage = '';
+  let config = readConfig(), timer, busy = false, connecting = false, again = false, dirty = true, statusMessage = '';
   function persist(c) { localStorage.setItem(configKey, JSON.stringify(c)); config = c; }
   function updateStatus(msg) {
     if (msg !== undefined) statusMessage = msg;
-    const el = document.getElementById('forgeCloudStatus');
-    if (!el) return;
     const pending = config.token && dirty;
     const last = config.lastAt ? new Date(config.lastAt).toLocaleString() : 'none yet';
-    el.textContent = statusMessage || (config.token ?
-      ('Last verified cloud backup: ' + last + (pending ? ' · Local changes waiting to back up.' : '')) :
+    const message = statusMessage || (config.token ?
+      ('Connected on this device. Last verified cloud backup: ' + last + (pending ? ' · Local changes waiting to back up.' : '')) :
       'Not connected. Your workouts still save locally.');
+    for (const id of ['forgeCloudStatus','forgeCloudFeedback']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = message;
+    }
+    const button = document.getElementById('forgeCloudConnect');
+    if (button) {
+      button.disabled = connecting;
+      button.textContent = connecting ? 'Connecting…' : (config.token ? 'Replace token' : 'Connect and back up');
+    }
   }
   function knownError(message) { const e = new Error(message); e.safe = true; return e; }
   async function api(path, token, method='GET', payload, allowMissing=false) {
@@ -424,7 +431,8 @@ render();
       });
       if (allowMissing && response.status===404) return null;
       if (!response.ok) {
-        if ([401,403,404].includes(response.status)) throw knownError('GitHub access unavailable. Check or renew your backup token.');
+        if (response.status===401) throw knownError('GitHub rejected the token (401). It may be invalid or expired. Generate a new fine-grained token.');
+        if ([403,404].includes(response.status)) throw knownError('GitHub denied access ('+response.status+'). In GitHub, select only forge-gym-backups and set Contents to Read and write.');
         if (response.status===409 || response.status===422) throw knownError('GitHub is busy or the backup changed. Retry shortly.');
         throw knownError('GitHub backup failed (HTTP '+response.status+'). Local data is unchanged.');
       }
@@ -499,16 +507,20 @@ render();
     }
   }
   async function connect() {
+    if (connecting) return;
     const field=document.getElementById('forgeCloudToken'), token=field?.value.trim();
-    if (field) field.value='';
-    if (!token||!token.startsWith('github_pat_')) { updateStatus('Use a fine-grained GitHub token, not your password or a classic token.'); return; }
+    if (!token||!token.startsWith('github_pat_')) { updateStatus('Paste a fine-grained GitHub token in the field above, then tap Connect.'); return; }
+    connecting=true;updateStatus('Checking access to your private backup repository…');
     try {
       await ensurePrivate(token);
       const device=config.device||crypto.randomUUID();
       persist({token,device,lastAt:config.lastAt||null,lastDay:config.lastDay||null,lastHash:config.lastHash||null,lastCount:config.lastCount??-1});
+      if(field)field.value='';
+      updateStatus('Connected. Preparing your first backup…');
       render();
       await backUp(true);
     } catch (e) { updateStatus(e.safe?e.message:'Could not securely connect. Your local data is unchanged.'); }
+    finally {connecting=false;updateStatus();}
   }
   function disconnect() {
     if (!confirm('Pause cloud backup on this device? Existing private backups will remain in GitHub.')) return;
@@ -559,7 +571,9 @@ render();
       (enabled?'<button type="button" id="forgeCloudNow">Back up now</button> <button type="button" id="forgeCloudList">Download saved backups</button> <button type="button" id="forgeCloudStop">Disconnect</button><div id="forgeCloudDownloads"></div><details><summary>Replace an expired token</summary>':'')+
       '<p><a href="'+tokenLink+'" target="_blank" rel="noopener noreferrer">Create a GitHub backup token</a>. Choose <strong>Only select repositories → forge-gym-backups</strong>; confirm <strong>Contents: Read and write</strong> and no other permissions besides Metadata. Choose an expiration date.</p>'+
       '<label>Fine-grained GitHub token<input id="forgeCloudToken" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Paste token here, not in chat"></label>'+
+      '<p>'+(enabled?'Your token is saved on this device. Replace it only if it expires or you revoke it.':'Paste your token once. Forge remembers it on this device after connecting.')+'</p>'+
       '<button type="button" id="forgeCloudConnect">'+(enabled?'Replace token':'Connect and back up')+'</button>'+
+      '<p id="forgeCloudFeedback" role="status" aria-live="polite" style="padding:10px;border:1px solid #526458;border-radius:8px;overflow-wrap:anywhere"></p>'+
       '<p class="muted">The token is kept in this browser, separately from workout data. It is sent only to GitHub. Use the dedicated backup repository, never a token that can change other repos. Manage or revoke it in GitHub settings.</p>'+
       (enabled?'</details>':'')+
       '<p><a href="https://github.com/'+repo+'" target="_blank" rel="noopener noreferrer">Open private backup repository</a></p></article>');
